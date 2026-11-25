@@ -1,26 +1,26 @@
 # Real-Time Fraud Detection with Kafka and Deep Netts
 
-A minimal Java-native example of real-time payment fraud detection using Apache Kafka for event streaming and Deep Netts for neural network inference.
+**From a payment event to a fraud score - entirely in Java.**
 
-The application simulates a stream of payment transactions, evaluates each transaction using a trained neural network, and publishes fraud scores to a separate Kafka topic. Everything runs locally, without external AI APIs or a separate inference server.
+What if every incoming payment could be evaluated for fraud as it happens, without calling an external AI service?
 
-## Architecture
+This example combines Apache Kafka for event streaming with Deep Netts for local neural network inference. A synthetic payment stream is scored in real time, and the predictions are published to a second Kafka topic for downstream applications.
 
-```mermaid
-flowchart LR
-    P[Transaction Producer] -->|Transaction JSON| T[Kafka: transactions]
-    T --> S[Fraud Scoring Service]
-    M[(Trained Deep Netts model)] -->|Load once at startup| S
-    S -->|FraudScore JSON| F[Kafka: fraud-scores]
-    F --> C[Console Consumer]
-```
+Whether you are new to Kafka or already building Java applications, this demo provides a small, runnable starting point for integrating machine learning into event-driven systems.
 
-- **Transaction Producer:** generates synthetic payment transactions and publishes them to Kafka.
-- **Fraud Scoring Service:** consumes transactions, encodes their features, performs inference and publishes the results.
-- **Fraud Model:** encapsulates the trained neural network and fraud classification threshold. The model is loaded once and reused for each prediction.
-- **Console Consumer:** optionally displays the resulting fraud scores in real time.
+- **Java-native inference:** load a trained model once and reuse it for every transaction.
+- **Event-driven processing:** independent producer and scoring applications communicate through Kafka.
+- **Flexible setup:** run Kafka directly on your machine or with Docker.
 
-The producer and scoring service run as independent Java processes. Kafka decouples transaction generation from fraud detection, while inference is performed sequentially within each scoring service instance.
+## How it works
+
+![Architecture showing the transaction producer, Kafka topics, scoring service and Deep Netts model](docs/images/architecture.png)
+
+1. The **Transaction Producer** generates synthetic payment events and publishes them to `transactions`.
+2. The **Fraud Scoring Service** consumes events, encodes their features and evaluates them using the trained Deep Netts model.
+3. Each prediction is published to `fraud-scores`, where another application or a console consumer can read it.
+
+The two Java applications run independently. Kafka buffers events between them, while the scoring service performs inference sequentially using a single model instance.
 
 ## Prerequisites
 
@@ -32,9 +32,9 @@ The producer and scoring service run as independent Java processes. Kafka decoup
 
 The example uses Deep Netts 4.0.5 and the Kafka Java client 4.3.2. Maven manages the Java dependencies.
 
-## Getting started
+## Quick start
 
-Clone the repository and open a terminal in the Maven project directory (the directory containing `pom.xml` and `fraud-model.dnet`).
+Clone the repository and switch to the branch containing this example. Open a terminal in the Maven project directory (the directory containing `pom.xml` and `fraud-model.dnet`).
 
 ```bash
 mvn clean compile
@@ -44,7 +44,7 @@ mvn clean compile
 
 Choose **one** of the following options. Both expose Kafka at `localhost:9092` and require no changes to the Java application. Do not run both brokers on the same port simultaneously.
 
-#### Option A — Docker
+#### Option A - Docker
 
 From the project directory:
 
@@ -58,7 +58,7 @@ Check that the broker is running:
 docker compose ps
 ```
 
-#### Option B — Local Kafka installation (without Docker)
+#### Option B - Local Kafka installation (without Docker)
 
 Download the Kafka 4.3.2 binary distribution (`kafka_2.13-4.3.2.tgz`) from the [Apache Kafka downloads page](https://kafka.apache.org/downloads/) and extract it. Open a terminal in the extracted Kafka directory.
 
@@ -68,10 +68,10 @@ Initialize the KRaft storage on the first run only:
 
 ```powershell
 .\bin\windows\kafka-storage.bat random-uuid
-.\bin\windows\kafka-storage.bat format --standalone -t <CLUSTER_ID> -c .\config\server.properties
+.\bin\windows\kafka-storage.bat format --standalone -t YOUR_CLUSTER_ID -c .\config\server.properties
 ```
 
-Replace `<CLUSTER_ID>` with the UUID printed by the first command.
+Replace `YOUR_CLUSTER_ID` with the UUID printed by the first command.
 
 Start Kafka:
 
@@ -170,12 +170,9 @@ Kafka retains messages according to its storage and retention configuration. Res
 
 The model is a feedforward neural network trained on synthetic payment transactions.
 
-```mermaid
-flowchart LR
-    A[9 input features] --> B[16 hidden neurons: ReLU]
-    B --> C[2 output neurons: Softmax]
-    C --> D[Fraud score]
-```
+![Fully connected neural network with nine inputs, sixteen ReLU hidden neurons and two Softmax outputs](docs/images/neural-network.svg)
+
+The two output neurons represent legitimate and fraudulent transactions. The fraud output is compared with a threshold of 0.5 to determine whether a transaction should be flagged.
 
 | Parameter | Value |
 | --- | --- |
@@ -194,6 +191,8 @@ The trainer reports classification metrics on the held-out synthetic test set. T
 
 ```text
 .
+├── README.md
+├── docs/images/      # Architecture and model diagrams
 ├── docker-compose.yml
 ├── fraud-model.dnet
 ├── pom.xml
