@@ -2,37 +2,43 @@ package com.example.frauddetection.minimal.data;
 
 import com.example.frauddetection.minimal.domain.LabeledTransaction;
 import com.example.frauddetection.minimal.domain.Transaction;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
 /**
- * Generates random card transactions. About 3% are fraud, and fraud follows different
- * distributions than legitimate payments, with some overlap.
+ * Generates random card transactions. About 3% are fraud, and fraud follows
+ * different distributions than legitimate payments, with some overlap.
  */
 public class TransactionGenerator {
 
-    /** Share of generated transactions that are fraud. */
+    /**
+     * Share of generated transactions that are fraud.
+     */
     static final double FRAUD_RATE = 0.03;
 
     private final Random random;
     private long counter = 0;
 
-    /** The same seed always produces the same transactions. */
+    /**
+     * The same seed always produces the same transactions.
+     */
     public TransactionGenerator(long seed) {
         this.random = new Random(seed);
     }
 
-    /** One random transaction with its true outcome. */
+    /**
+     * One random transaction with its true outcome.
+     */
     public LabeledTransaction next() {
         boolean fraud = chance(FRAUD_RATE);
         Transaction transaction = fraud ? fraudulent() : legitimate();
         return new LabeledTransaction(transaction, fraud);
     }
 
-    /** Many transactions at once, for training and testing. */
+    /**
+     * Many transactions at once, for training and testing.
+     */
     public List<LabeledTransaction> generate(int count) {
         List<LabeledTransaction> transactions = new ArrayList<>();
         for (int i = 0; i < count; i++) {
@@ -41,6 +47,9 @@ public class TransactionGenerator {
         return transactions;
     }
 
+    /**
+     * A normal payment by the card owner.
+     */
     private Transaction legitimate() {
         double average = between(20.0, 150.0);
         return new Transaction(
@@ -57,6 +66,10 @@ public class TransactionGenerator {
         );
     }
 
+    /**
+     * A payment by a thief. Each field is often suspicious but can also look
+     * normal, so fraud and legitimate payments overlap.
+     */
     private Transaction fraudulent() {
         double average = between(20.0, 150.0);
         return new Transaction(
@@ -78,45 +91,25 @@ public class TransactionGenerator {
         return "tx-" + counter;
     }
 
-    /** True with the given probability, e.g. 0.30 → true in 30% of cases. */
+    /**
+     * True with the given probability, for example 0.3 gives true in 30% of
+     * cases.
+     */
     private boolean chance(double probability) {
         return random.nextDouble() < probability;
     }
 
-    /** A random decimal number between min and max. */
+    /**
+     * A random decimal number between min and max.
+     */
     private double between(double min, double max) {
         return min + random.nextDouble() * (max - min);
     }
 
-    /** A random whole number from min to max, both included. */
+    /**
+     * A random whole number from min to max, both included.
+     */
     private int between(int min, int max) {
         return min + random.nextInt(max - min + 1);
-    }
-
-    /** Prints one transaction, one feature per line. */
-    private static void print(LabeledTransaction example) {
-        Transaction t = example.transaction();
-        System.out.println("transactionId:          " + t.transactionId());
-        System.out.printf("amount:                 %.2f EUR%n", t.amount());
-        System.out.printf("customerAvgAmount:      %.2f EUR%n", t.customerAvgAmount());
-        System.out.println("hourOfDay:              " + t.hourOfDay());
-        System.out.printf("distanceFromHomeKm:     %.1f km%n", t.distanceFromHomeKm());
-        System.out.println("transactionsLast24h:    " + t.transactionsLast24h());
-        System.out.println("failedAttemptsLast24h:  " + t.failedAttemptsLast24h());
-        System.out.println("online:                 " + t.online());
-        System.out.println("newDevice:              " + t.newDevice());
-        System.out.println("foreign:                " + t.foreign());
-        System.out.println("FRAUD:                  " + example.fraud());
-        System.out.println();
-    }
-    
-        /** Temporary: show a generated transaction as JSON. */
-    public static void main(String[] args) throws Exception {
-        ObjectMapper json = new ObjectMapper();
-        TransactionGenerator generator = new TransactionGenerator(42);
-        for (int i = 0; i < 3; i++) {
-            Transaction transaction = generator.next().transaction();
-            System.out.println(json.writeValueAsString(transaction));
-        }
     }
 }
