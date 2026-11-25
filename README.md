@@ -14,7 +14,7 @@ Whether you are new to Kafka or already building Java applications, this demo pr
 
 ## How it works
 
-![Architecture showing the transaction producer, Kafka topics, scoring service and Deep Netts model](docs/images/architecture.png)
+![Architecture showing the transaction producer, Kafka topics, scoring service and Deep Netts model](docs/images/architecture.svg)
 
 1. The **Transaction Producer** generates synthetic payment events and publishes them to `transactions`.
 2. The **Fraud Scoring Service** consumes events, encodes their features and evaluates them using the trained Deep Netts model.
