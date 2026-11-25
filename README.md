@@ -14,7 +14,9 @@ Whether you are new to Kafka or already building Java applications, this demo pr
 
 ## How it works
 
-![Architecture showing the transaction producer, Kafka topics, scoring service and Deep Netts model](docs/images/architecture.svg)
+<p align="center">
+  <img src="docs/images/architecture.svg" width="500" alt="System architecture">
+</p>
 
 1. The **Transaction Producer** generates synthetic payment events and publishes them to `transactions`.
 2. The **Fraud Scoring Service** consumes events, encodes their features and evaluates them using the trained Deep Netts model.
@@ -134,13 +136,13 @@ Open another terminal and start a Kafka console consumer to inspect the `fraud-s
 docker exec -it kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic fraud-scores --from-beginning
 ```
 
-**Local Kafka — Windows (from the Kafka directory)**
+**Local Kafka - Windows (from the Kafka directory)**
 
 ```powershell
 .\bin\windows\kafka-console-consumer.bat --bootstrap-server localhost:9092 --topic fraud-scores --from-beginning
 ```
 
-**Local Kafka — Linux / macOS (from the Kafka directory)**
+**Local Kafka - Linux / macOS (from the Kafka directory)**
 
 ```bash
 bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic fraud-scores --from-beginning
