@@ -84,6 +84,10 @@ public class FraudScoringService {
                         log.warning("skipping incomplete transaction at " + position + ": " + record.value());
                         continue;
                     }
+                    if (transaction.hasInvalidValues()) {
+                        log.warning("skipping invalid transaction at " + position + ": " + record.value());
+                        continue;
+                    }
 
                     FraudScore result = model.predict(transaction);
                     producer.send(new ProducerRecord<>(OUTPUT_TOPIC, result.transactionId(),

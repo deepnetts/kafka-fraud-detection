@@ -38,22 +38,30 @@ public class FraudModelTrainer {
     static final long SEED = 42;
 
     /**
-     * Turns a transaction into the network's 9 inputs.
-     */
-    static final TensorEncoder<Transaction, Tensor1D> ENCODER = new TransactionEncoder();
-
-    /**
      * Number of inputs: one per feature.
      */
     static final int INPUTS = TransactionEncoder.FEATURE_NAMES.size();
 
     /**
-     * Generates data, trains the network, saves it, loads it back and tests it.
+     * Turns a transaction into the network's 9 inputs.
+     */
+    private final TensorEncoder<Transaction, Tensor1D> encoder = new TransactionEncoder();
+
+    /**
+     * Creates a trainer and runs it.
      */
     public static void main(String[] args) throws Exception {
         // the network is small, so one thread trains faster than several threads coordinating
         DeepNetts.getInstance().setMaxThreads(1);
 
+        FraudModelTrainer trainer = new FraudModelTrainer();
+        trainer.run();
+    }
+
+    /**
+     * Generates data, trains the network, saves it, loads it back and tests it.
+     */
+    void run() throws Exception {
         List<LabeledTransaction> all = new TransactionGenerator(SEED).generate(EXAMPLES);
         int cut = all.size() * 3 / 4;
         List<LabeledTransaction> trainingExamples = all.subList(0, cut);
@@ -77,7 +85,7 @@ public class FraudModelTrainer {
      * Encodes each example and turns its label into the two outputs the
      * network learns.
      */
-    static TabularDataSet<MLDataItem> toDataSet(List<LabeledTransaction> examples) {
+    TabularDataSet<MLDataItem> toDataSet(List<LabeledTransaction> examples) {
         TabularDataSet<MLDataItem> data = new TabularDataSet<>(INPUTS, 2);
 
         // Deep Netts needs a name for every column: the 9 inputs, then the 2 outputs
@@ -87,7 +95,7 @@ public class FraudModelTrainer {
         data.setColumnNames(columns.toArray(new String[0]));
 
         for (LabeledTransaction example : examples) {
-            Tensor1D input = ENCODER.encodeToTensor(example.transaction());
+            Tensor1D input = encoder.encodeToTensor(example.transaction());
             Tensor1D target;
             if (example.fraud()) {
                 target = new Tensor1D(0f, 1f);
@@ -103,7 +111,7 @@ public class FraudModelTrainer {
      * Scales the inputs and trains a network with 9 inputs, 16 hidden neurons
      * and 2 outputs.
      */
-    static FeedForwardNetwork train(List<LabeledTransaction> examples) {
+    FeedForwardNetwork train(List<LabeledTransaction> examples) {
         TabularDataSet<MLDataItem> trainingSet = toDataSet(examples);
 
         // each input column gets average 0 and standard deviation 1, measured on the training data only
@@ -135,7 +143,7 @@ public class FraudModelTrainer {
      * Tests the saved model on examples it has never seen and prints how well
      * it catches fraud.
      */
-    static void evaluate(FraudModel model, List<LabeledTransaction> examples) {
+    void evaluate(FraudModel model, List<LabeledTransaction> examples) {
         int truePositives = 0;
         int falsePositives = 0;
         int falseNegatives = 0;
@@ -169,7 +177,7 @@ public class FraudModelTrainer {
     /**
      * Counts the fraud examples in a list.
      */
-    static int countFraud(List<LabeledTransaction> examples) {
+    private int countFraud(List<LabeledTransaction> examples) {
         int counter = 0;
         for (LabeledTransaction example : examples) {
             if (example.fraud()) {
